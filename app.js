@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   const $ = (selector) => document.querySelector(selector);
   const sections = ['auth', 'setup', 'dishes', 'result'];
   const config = window.MENU_PULSE_SUPABASE || {};
