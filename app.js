@@ -94,7 +94,11 @@
     submit.disabled = true;
     try {
       if (mode === 'signup') {
-        const { data: result, error } = await client.auth.signUp({ email, password });
+        const { data: result, error } = await client.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin }
+        });
         if (error) throw error;
         if (!result.session) {
           toast('Check your email to confirm your account, then sign in.');
