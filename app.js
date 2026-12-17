@@ -31,20 +31,20 @@
 
   function setMode() {
     const signup = mode === 'signup';
-    $('#auth-title').textContent = signup ? 'Welcome to MorselMark' : 'Welcome back';
+    $('#auth-title').textContent = signup ? 'Welcome to Menu Pulse' : 'Welcome back';
     $('#auth-intro').textContent = signup
       ? 'Create your free account and give your guests a menu worth scanning.'
       : 'Sign in to keep creating lovely menus for your guests.';
     $('#auth-submit').innerHTML = signup
       ? 'Create my free account <span aria-hidden="true">→</span>'
       : 'Sign in <span aria-hidden="true">→</span>';
-    $('#switch-copy').textContent = signup ? 'Already have an account?' : 'New to MorselMark?';
+    $('#switch-copy').textContent = signup ? 'Already have an account?' : 'New to Menu Pulse?';
     $('#switch-mode').textContent = signup ? 'Sign in' : 'Create account';
     $('#password').autocomplete = signup ? 'new-password' : 'current-password';
   }
 
   function showSetupInstructions() {
-    $('#connection-notice').innerHTML = 'Database setup is not connected yet. Create a Supabase project, run <b>supabase-schema.sql</b> in its SQL Editor, then add your project URL and publishable key to <b>supabase-config.js</b>. Only a public publishable key belongs in this browser app.';
+    $('#connection-notice').innerHTML = '<b>Sign-up is not available yet because Supabase is not connected.</b> That is why this page cannot continue to the restaurant and dishes steps. Create a Supabase project, run <b>supabase-schema.sql</b> in its SQL Editor, then add its Project URL and publishable key to <b>supabase-config.js</b>. Only the public publishable key belongs in this browser app.';
     $('#connection-notice').classList.remove('hidden');
     $('#auth-form').classList.add('hidden');
     document.querySelector('.switch').classList.add('hidden');
