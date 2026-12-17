@@ -19,6 +19,7 @@
     @media(max-width:850px){main{margin-top:10px}.layout{grid-template-columns:1fr}.panel.preview{position:static}.hero{padding:28px 8px}.hero h1{letter-spacing:-1.8px}.panel{padding:21px}}
     @media(max-width:520px){header{padding:17px}.top-tag{font-size:10px}main{padding:0 14px}.hero h1{font-size:43px}.grid-two{grid-template-columns:1fr;gap:0}.dish-top{grid-template-columns:1fr 82px 30px}.dish-bottom{grid-template-columns:1fr}.photo-tools{align-items:stretch;flex-direction:column}.qr-actions{flex-direction:column}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+    .feedback select,.feedback textarea{display:block;width:100%;margin:8px 0 11px;border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff;color:var(--ink)}.feedback textarea{min-height:65px;resize:vertical}.feedback label{font-size:11px;color:var(--muted);font-weight:700}.feedback .primary{width:100%;padding:10px;font-size:12px}.feedback small{display:block;font-size:10px;color:var(--muted);margin-top:8px}.photo-tools .secondary{white-space:nowrap}
   </style>
 </head>
 <body>
@@ -29,14 +30,20 @@
     <div id="builder" class="layout">
       <section class="panel">
         <h2>Build your menu</h2><p class="sub">Everything stays in your menu link. No sign-up, password, or database needed.</p>
+        <div class="step-label" id="step-label">Step 1 of 2 · Restaurant details</div>
         <form id="menu-form">
-          <div class="grid-two"><div class="field"><label for="restaurant">Restaurant name</label><input id="restaurant" maxlength="70" placeholder="e.g. The Olive Table" required></div><div class="field"><label for="cuisine">Cuisine</label><input id="cuisine" maxlength="40" placeholder="e.g. Modern Italian"></div></div>
-          <div class="field"><label for="address">Restaurant address</label><input id="address" maxlength="100" placeholder="Street, area, city"></div>
-          <div class="grid-two"><div class="field"><label for="contact-email">Feedback email</label><input id="contact-email" type="email" maxlength="100" placeholder="hello@yourrestaurant.com"></div><div class="field"><label for="tagline">A short welcome</label><input id="tagline" maxlength="70" placeholder="Good food. Good company."></div></div>
-          <div class="divider"></div><div class="section-heading"><h3>Your specials</h3><span class="top-tag">Add up to 8</span></div>
-          <div id="dish-list" class="dish-list"></div><button type="button" id="add-dish" class="add-dish">＋&nbsp; Add another dish</button>
-          <button class="primary wide" type="submit">Create my menu & QR&nbsp; →</button>
-          <p class="hint">Photo links can be found with the dish search button. Uploaded photos need a storage service, which this database-free version does not use.</p>
+          <div id="restaurant-fields">
+            <div class="grid-two"><div class="field"><label for="restaurant">Restaurant name</label><input id="restaurant" maxlength="70" placeholder="e.g. The Olive Table" required></div><div class="field"><label for="cuisine">Cuisine</label><input id="cuisine" maxlength="40" placeholder="e.g. Modern Italian"></div></div>
+            <div class="field"><label for="address">Restaurant address</label><input id="address" maxlength="100" placeholder="Street, area, city" required></div>
+            <div class="grid-two"><div class="field"><label for="contact-email">Feedback email</label><input id="contact-email" type="email" maxlength="100" placeholder="hello@yourrestaurant.com" required></div><div class="field"><label for="tagline">A short welcome</label><input id="tagline" maxlength="70" placeholder="Good food. Good company."></div></div>
+            <button class="primary wide" id="continue-dishes" type="button">Next: add your dishes&nbsp; →</button>
+          </div>
+          <div id="dishes-fields" class="hidden">
+            <div class="section-heading"><h3>Your specials</h3><span class="top-tag">Add up to 8</span></div>
+            <div id="dish-list" class="dish-list"></div><button type="button" id="add-dish" class="add-dish">＋&nbsp; Add another dish</button>
+            <div class="photo-tools"><button class="secondary" id="back-restaurant" type="button">← Restaurant details</button><button class="primary" type="submit">Create my QR menu&nbsp; →</button></div>
+            <p class="hint">Search for a matching dish photo and paste its public image link. Uploads are unavailable without online file storage.</p>
+          </div>
           <div id="form-status" class="status" role="status" aria-live="polite"></div>
         </form>
       </section>
