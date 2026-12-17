@@ -84,13 +84,17 @@
     try {
       const menu = decodeMenu(encoded);
       if (!menu.name || !Array.isArray(menu.dishes)) throw new Error('This menu link is incomplete. Ask the restaurant for a new QR code.');
-      $('#builder').classList.add('hidden');
+      $('#builder').classList.remove('hidden');
+      $('#builder').classList.add('public-layout');
+      $('#builder > .panel:first-child').classList.add('hidden');
       document.querySelector('.hero').classList.add('public-hero');
       document.querySelector('.hero h1').innerHTML = `Welcome to <span class="gradient-text">${escapeHtml(menu.name)}</span>`;
       document.querySelector('.hero p').textContent = menu.tagline || 'Here are our favorites. We are glad you are here.';
       renderMenu(menu, true);
     } catch (error) {
-      $('#builder').classList.add('hidden');
+      $('#builder').classList.remove('hidden');
+      $('#builder').classList.remove('public-layout');
+      $('#builder > .panel:first-child').classList.remove('hidden');
       document.querySelector('.hero h1').textContent = 'Menu link unavailable';
       document.querySelector('.hero p').textContent = error.message || 'Ask the restaurant for an updated QR code.';
       $('#preview-content').innerHTML = '';
