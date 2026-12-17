@@ -1,6 +1,6 @@
 (async () => {
   const $ = (selector) => document.querySelector(selector);
-  const sections = ['auth', 'setup', 'dishes', 'result'];
+  const sections = ['auth', 'reset-password', 'setup', 'dishes', 'result'];
   const config = window.MENU_PULSE_SUPABASE || {};
   const configured = Boolean(window.supabase?.createClient && config.url && config.publishableKey);
   const client = configured ? window.supabase.createClient(config.url, config.publishableKey) : null;
@@ -41,6 +41,7 @@
     $('#switch-copy').textContent = signup ? 'Already have an account?' : 'New to Menu Pulse?';
     $('#switch-mode').textContent = signup ? 'Sign in' : 'Create account';
     $('#password').autocomplete = signup ? 'new-password' : 'current-password';
+    $('#forgot-password').classList.toggle('hidden', signup);
   }
 
   function showSetupInstructions() {
@@ -86,6 +87,35 @@
     setMode();
   };
 
+  $('#forgot-password').onclick = async () => {
+    const email = $('#email').value.trim();
+    if (!email) { $('#email').focus(); toast('Enter your email address first.'); return; }
+    const { error } = await client.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}${window.location.pathname}?reset-password=true`
+    });
+    if (error) toast(error.message || 'Could not send a password reset email.');
+    else toast('If an account exists for this email, a password reset link is on its way.');
+  };
+
+  $('#reset-password-form').onsubmit = async (event) => {
+    event.preventDefault();
+    const password = $('#new-password').value;
+    if (password !== $('#confirm-password').value) { toast('The passwords do not match.'); return; }
+    const button = $('#reset-password-submit');
+    button.disabled = true;
+    try {
+      const { error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      const { data: sessionData } = await client.auth.getSession();
+      user = sessionData.session?.user || null;
+      history.replaceState({}, document.title, window.location.pathname);
+      toast('Password updated. You are signed in.');
+      await loadOwnerMenu();
+    } catch (error) {
+      toast(error.message || 'This reset link is invalid or expired. Request a new one.');
+    } finally { button.disabled = false; }
+  };
+
   $('#auth-form').onsubmit = async (event) => {
     event.preventDefault();
     const email = $('#email').value.trim();
@@ -101,7 +131,7 @@
         });
         if (error) throw error;
         if (!result.session) {
-          toast('Check your email to confirm your account, then sign in.');
+          toast('Check your email to confirm. If you already have an account, sign in or use Forgot password.');
           mode = 'signin';
           setMode();
           return;
@@ -114,7 +144,15 @@
       }
       await loadOwnerMenu();
     } catch (error) {
-      toast(error.message || 'Could not sign in. Check your Supabase setup and try again.');
+      const message = String(error.message || '').toLowerCase();
+      if (mode === 'signin' && (message.includes('invalid login credentials') || message.includes('email not confirmed'))) {
+        toast(message.includes('email not confirmed')
+          ? 'Confirm your email from the link we sent, then sign in.'
+          : 'Email or password is incorrect. Confirm your email or use Forgot password.');
+      } else if (mode === 'signup' && (message.includes('already registered') || message.includes('already been registered'))) {
+        mode = 'signin'; setMode();
+        toast('Try signing in, or use Forgot password if you need to reset it.');
+      } else toast(error.message || 'Could not continue. Check your connection and try again.');
     } finally {
       submit.disabled = false;
     }
@@ -352,8 +390,12 @@
     return;
   }
   setMode();
+  const isPasswordReset = new URLSearchParams(location.search).get('reset-password') === 'true';
   const { data: sessionResult } = await client.auth.getSession();
-  if (sessionResult.session?.user) {
+  if (isPasswordReset) {
+    if (sessionResult.session?.user) show('reset-password');
+    else { show('auth'); toast('Reset link expired or invalid. Request a new password reset email.'); }
+  } else if (sessionResult.session?.user) {
     user = sessionResult.session.user;
     try { await loadOwnerMenu(); }
     catch (error) { toast(error.message || 'Could not load your saved menu.'); }
