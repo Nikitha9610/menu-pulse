@@ -1,22 +1,28 @@
 # Menu Pulse
 
-Menu Pulse is a static restaurant-menu builder. It has no account sign-up, authentication provider, or database. A completed menu is encoded into its share link and QR code, so scanning it opens the menu on any device without a backend.
+Menu Pulse is an animated restaurant menu builder with Supabase Auth for owner sign-in. It does not use a menu database: menu details are encoded in the public QR link so guests can scan and view them without signing in.
 
 ## Features
 
-- Responsive pink, cyan, and lavender design with motion that respects reduced-motion settings.
-- Add restaurant name, cuisine, address, feedback email, and up to eight dishes.
+- Owner sign-in, account creation, and password reset with Supabase Auth.
+- Two-step builder for restaurant details and up to eight dishes.
 - Search matching dish photos and paste public image URLs.
-- Generate and download a QR code or copy the share link.
-- Guest feedback opens an email to the restaurant.
+- Generate and download a QR code or copy its public menu link.
+- Guest rating and comment form that opens an email addressed to the restaurant.
+- Pink, cyan, and lavender animated interface with reduced-motion support.
 
-## Limits of the static version
+## Supabase Auth setup
 
-- Menus are carried in their share links; QR codes may be too dense if a menu contains long descriptions or many large image URLs.
-- There is no online account or central database. Editing a menu means generating and sharing a new QR code.
-- Photos must already have public image URLs. File uploads need a storage backend, which is intentionally not included.
-- Feedback is sent through the guest's email app; Menu Pulse does not collect feedback centrally.
+`supabase-config.js` contains the project's public publishable key, which is intended for browser use. Never put a service-role or secret key in this repository. The app calls Supabase Auth only; it does not query Supabase tables.
+
+If email confirmation is enabled in Supabase, new account confirmations and password reset messages use Supabase's configured email provider and may be subject to its email limits. Normal sign-in does not send an email.
+
+## Static menu behavior
+
+- Menu details live in the QR link. Editing a menu requires generating and sharing a new QR code.
+- Dish images must use public image URLs. Local uploads are not available without a storage service.
+- Feedback opens the guest's email app; Menu Pulse does not store ratings or comments online.
 
 ## Run locally
 
-Serve this folder over HTTP (for example with the VS Code Live Server extension). The QR library and fonts load from CDNs, so an internet connection is needed.
+Serve this folder over HTTP rather than opening `index.html` as a `file://` URL. Supabase JS, Google Fonts, and QRCode.js load from CDNs.
