@@ -23,6 +23,18 @@
     window.setTimeout(() => node.classList.remove('show'), 3200);
   }
 
+  function authErrorMessage(error) {
+    const message = String(error?.message || '').toLowerCase();
+    const code = String(error?.code || '').toLowerCase();
+    if (code === 'over_email_send_rate_limit' || message.includes('email rate limit exceeded') || message.includes('over_email_send_rate_limit')) {
+      return 'Supabase has temporarily limited confirmation and reset emails for this project. Wait before trying again. The project owner can enable custom SMTP to support more emails.';
+    }
+    if (code === 'email_address_not_authorized' || message.includes('email address not authorized')) {
+      return 'Supabase’s built-in email sender only sends to project team addresses. The project owner needs to configure custom SMTP for public sign-ups.';
+    }
+    return error?.message || 'Could not continue. Check your connection and try again.';
+  }
+
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (character) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -93,7 +105,7 @@
     const { error } = await client.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}${window.location.pathname}?reset-password=true`
     });
-    if (error) toast(error.message || 'Could not send a password reset email.');
+    if (error) toast(authErrorMessage(error));
     else toast('If an account exists for this email, a password reset link is on its way.');
   };
 
@@ -152,7 +164,7 @@
       } else if (mode === 'signup' && (message.includes('already registered') || message.includes('already been registered'))) {
         mode = 'signin'; setMode();
         toast('Try signing in, or use Forgot password if you need to reset it.');
-      } else toast(error.message || 'Could not continue. Check your connection and try again.');
+      } else toast(authErrorMessage(error));
     } finally {
       submit.disabled = false;
     }
