@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root{--ink:#302644;--muted:#7e748f;--paper:#fff;--line:#ebe4f2;--pink:#e86ba8;--cyan:#50d3cf;--lav:#9582d7;--shadow:0 24px 80px #58437a1c}
@@ -20,16 +22,25 @@
     @media(max-width:520px){header{padding:17px}.top-tag{font-size:10px}main{padding:0 14px}.hero h1{font-size:43px}.grid-two{grid-template-columns:1fr;gap:0}.dish-top{grid-template-columns:1fr 82px 30px}.dish-bottom{grid-template-columns:1fr}.photo-tools{align-items:stretch;flex-direction:column}.qr-actions{flex-direction:column}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
     .feedback select,.feedback textarea{display:block;width:100%;margin:8px 0 11px;border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff;color:var(--ink)}.feedback textarea{min-height:65px;resize:vertical}.feedback label{font-size:11px;color:var(--muted);font-weight:700}.feedback .primary{width:100%;padding:10px;font-size:12px}.feedback small{display:block;font-size:10px;color:var(--muted);margin-top:8px}.photo-tools .secondary{white-space:nowrap}.public-layout{grid-template-columns:minmax(0,650px);justify-content:center}
+    .login-shell{min-height:calc(100vh - 100px);display:grid;place-items:center;padding:25px 18px;animation:rise .7s both}.login-card{width:min(100%,440px);padding:34px;background:#ffffffdf;backdrop-filter:blur(16px);border:1px solid #fff;border-radius:24px;box-shadow:var(--shadow)}.login-card h1{font:600 40px/1.1 'Playfair Display',serif;margin:13px 0 9px}.login-card p{color:var(--muted);font-size:13px;line-height:1.65}.login-card label{display:block;font-size:12px;font-weight:700;margin:17px 0 7px}.login-card input{width:100%;border:1px solid var(--line);border-radius:11px;padding:13px;background:#fff;color:var(--ink);outline:0}.login-card input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #50d3cf24}.auth-link{display:block;border:0;background:none;color:#8169b7;font-weight:700;font-size:12px;padding:8px 0;margin:8px auto 0}.hero-actions .auth-link{display:inline-block;margin-left:8px}
   </style>
 </head>
 <body>
   <div class="ambient" aria-hidden="true"><i class="orb one"></i><i class="orb two"></i><i class="orb three"></i></div>
   <header><div class="brand"><span class="logo" aria-label="Menu Pulse logo"><svg viewBox="0 0 32 32" fill="none"><circle cx="23.5" cy="8" r="3" fill="#bdf7f0"/><path d="M3 18h7l3-8 5 14 4-9h7" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Menu Pulse</div><span class="top-tag">✦ Free menu maker</span></header>
-  <main>
+  <section id="login-gate" class="login-shell">
+    <div class="login-card"><div class="eyebrow">Your menu journey starts here</div><h1 id="login-title">Welcome back</h1><p id="login-intro">Sign in to create and share a beautiful menu for your restaurant.</p>
+      <form id="auth-form"><label for="login-email">Email address</label><input id="login-email" type="email" autocomplete="email" placeholder="you@yourrestaurant.com" required><label for="login-password">Password</label><input id="login-password" type="password" minlength="6" autocomplete="current-password" placeholder="Enter your password" required><button id="auth-submit" class="primary wide" type="submit">Sign in →</button></form>
+      <form id="password-reset-form" class="hidden"><label for="new-password">New password</label><input id="new-password" type="password" minlength="6" required autocomplete="new-password"><label for="confirm-password">Confirm new password</label><input id="confirm-password" type="password" minlength="6" required autocomplete="new-password"><button class="primary wide" type="submit">Update password</button></form>
+      <button id="switch-auth-mode" class="auth-link" type="button">New to Menu Pulse? Create an account</button><button id="forgot-password" class="auth-link" type="button">Forgot password?</button><p id="login-status" class="status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <main id="site-content" class="hidden">
     <section class="hero"><div class="eyebrow">A little menu magic</div><h1>A lovely menu,<br><span class="gradient-text">one scan away.</span></h1><p>Make a digital menu your guests will love. Add your restaurant details, share the QR code, and let the good food do the talking.</p><div class="hero-actions"><span class="pill">♡ No account needed&nbsp; · &nbsp;Instant QR</span></div></section>
+    <p class="hero-actions"><button id="sign-out" class="auth-link" type="button">Sign out</button></p>
     <div id="builder" class="layout">
       <section class="panel">
-        <h2>Build your menu</h2><p class="sub">Everything stays in your menu link. No sign-up, password, or database needed.</p>
+        <h2>Build your menu</h2><p class="sub">Your restaurant details and dishes travel inside the share link. No menu database is used.</p>
         <div class="step-label" id="step-label">Step 1 of 2 · Restaurant details</div>
         <form id="menu-form">
           <div id="restaurant-fields">
