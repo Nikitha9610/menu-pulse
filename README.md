@@ -1,25 +1,22 @@
 # Menu Pulse
 
-Menu Pulse is a responsive restaurant menu builder with an original plate-and-heartbeat logo. It uses Supabase for owner accounts, persistent restaurant menus, dish photos, and customer feedback.
+Menu Pulse is a static restaurant-menu builder. It has no account sign-up, authentication provider, or database. A completed menu is encoded into its share link and QR code, so scanning it opens the menu on any device without a backend.
 
-## Connect Supabase
+## Features
 
-1. Create a Supabase project.
-2. In the Supabase SQL Editor, run [`supabase-schema.sql`](./supabase-schema.sql). This creates the tables, row-level security policies, and public `menu-photos` Storage bucket.
-3. In Supabase Project Settings → API, copy the Project URL and **publishable key** (or legacy anon key) into [`supabase-config.js`](./supabase-config.js).
-4. In Supabase Authentication → URL Configuration, set the Site URL to `https://menu-pulse-l27j.onrender.com` and allow that URL for redirects.
-5. Push the updated `supabase-config.js` to GitHub. Render automatically redeploys from `main`.
+- Responsive pink, cyan, and lavender design with motion that respects reduced-motion settings.
+- Add restaurant name, cuisine, address, feedback email, and up to eight dishes.
+- Search matching dish photos and paste public image URLs.
+- Generate and download a QR code or copy the share link.
+- Guest feedback opens an email to the restaurant.
 
-The browser app requires only a Supabase publishable/anon key. Never put a secret or service-role key in this repository or a browser.
+## Limits of the static version
+
+- Menus are carried in their share links; QR codes may be too dense if a menu contains long descriptions or many large image URLs.
+- There is no online account or central database. Editing a menu means generating and sharing a new QR code.
+- Photos must already have public image URLs. File uploads need a storage backend, which is intentionally not included.
+- Feedback is sent through the guest's email app; Menu Pulse does not collect feedback centrally.
 
 ## Run locally
 
-Open the project through a local web server (not `file://`) so the JavaScript modules and authentication redirects work as expected. Google Fonts, Supabase JS, and QRCode.js load from CDNs, so an internet connection is required.
-
-## Behavior and limitations
-
-- Restaurant owners sign up and sign in with Supabase Auth. Hosted Supabase projects may require email confirmation before the first sign-in.
-- Each account owns one restaurant menu. Menus and dishes are stored in Postgres; dish photos are uploaded to the public `menu-photos` bucket.
-- Guest QR links load the public menu from Supabase. Guests can submit feedback, which is stored in Postgres and shown to the restaurant owner.
-- The publishable key is intentionally public. Row-level security in `supabase-schema.sql` limits owner changes and guest access.
-- Feedback can be submitted without an account, so public forms can receive spam. Add server-side rate limiting before using this for a large public launch.
+Serve this folder over HTTP (for example with the VS Code Live Server extension). The QR library and fonts load from CDNs, so an internet connection is needed.
