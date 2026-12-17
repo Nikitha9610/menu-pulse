@@ -1,6 +1,7 @@
 (() => {
   const $ = (selector) => document.querySelector(selector);
   const dishes = [];
+  let restaurantDetails = {};
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
   function toast(message) {
@@ -42,8 +43,7 @@
       name: $('#restaurant').value.trim(),
       cuisine: $('#cuisine').value.trim(),
       address: $('#address').value.trim(),
-      contact_email: $('#contact-email').value.trim(),
-      tagline: $('#tagline').value.trim(),
+      ...restaurantDetails,
       dishes: dishes.map((dish) => {
         const photo = dish.photo_url.trim();
         if (photo && !/^https?:\/\//i.test(photo)) throw new Error('Use a public image link starting with http or https.');
@@ -55,8 +55,15 @@
   function renderMenu(menu, publicView = false) {
     const address = menu.address ? `<p>⌖ ${escapeHtml(menu.address)}</p>` : '';
     const items = (menu.dishes || []).map((dish) => `<div class="menu-dish">${dish.photo_url ? `<img src="${escapeHtml(dish.photo_url)}" alt="${escapeHtml(dish.name)}" loading="lazy" referrerpolicy="no-referrer">` : ''}<span class="dish-meta"><strong>${escapeHtml(dish.name)}</strong><small>${escapeHtml(dish.description || 'House favorite')}</small></span><em>${escapeHtml(dish.price)}</em></div>`).join('');
-    const email = menu.contact_email ? `<a href="mailto:${encodeURIComponent(menu.contact_email)}?subject=${encodeURIComponent(`Feedback for ${menu.name}`)}">Share feedback with the restaurant →</a>` : '<small>Add a feedback email so guests can reach you.</small>';
-    $('#preview-content').innerHTML = `<article class="preview-card"><div class="preview-head"><small>${escapeHtml(menu.cuisine || 'Our menu')}</small><h3>${escapeHtml(menu.name)}</h3>${address}<p>${escapeHtml(menu.tagline || 'Made with love, served with joy.')}</p></div><div class="preview-body"><h4>Today’s favorites</h4>${items || '<p class="hint">Your delicious dishes will appear here.</p>'}</div><div class="feedback"><h4>How was your visit?</h4>${email}</div></article>${publicView ? '<p class="hint">This menu is included in its link. Menu Pulse does not save it to an online account.</p>' : ''}`;
+    $('#preview-content').innerHTML = `<article class="preview-card"><div class="preview-head"><small>${escapeHtml(menu.cuisine || 'Our menu')}</small><h3>${escapeHtml(menu.name)}</h3>${address}<p>${escapeHtml(menu.tagline || 'Made with love, served with joy.')}</p></div><div class="preview-body"><h4>Today’s favorites</h4>${items || '<p class="hint">Your delicious dishes will appear here.</p>'}</div><form class="feedback" id="feedback-form"><h4>How was your visit?</h4><label for="feedback-rating">Your rating</label><select id="feedback-rating" required><option value="5">★★★★★ · Loved it</option><option value="4">★★★★ · Great</option><option value="3">★★★ · Good</option><option value="2">★★ · Could be better</option><option value="1">★ · Needs work</option></select><textarea id="feedback-comment" maxlength="500" placeholder="Tell us a little more (optional)"></textarea><button class="primary" type="submit">Send feedback</button><small>Your email app will open to send this to the restaurant.</small></form></article>${publicView ? '<p class="hint">This menu is included in its link. Menu Pulse does not save it to an online account.</p>' : ''}`;
+    $('#feedback-form').onsubmit = (event) => {
+      event.preventDefault();
+      const rating = $('#feedback-rating').value;
+      const comment = $('#feedback-comment').value.trim() || 'No additional comment.';
+      const subject = encodeURIComponent(`Guest feedback for ${menu.name} — ${rating}/5 stars`);
+      const body = encodeURIComponent(`Rating: ${rating}/5 stars\nRestaurant: ${menu.name}\n\n${comment}`);
+      window.location.href = `mailto:${encodeURIComponent(menu.contact_email)}?subject=${subject}&body=${body}`;
+    };
   }
 
   function encodeMenu(menu) {
@@ -121,8 +128,27 @@
   }
 
   $('#add-dish').onclick = () => dishRow();
+  $('#continue-dishes').onclick = () => {
+    const required = ['#restaurant', '#address', '#contact-email'];
+    const invalid = required.map((selector) => $(selector)).find((input) => !input.checkValidity());
+    if (invalid) { invalid.reportValidity(); invalid.focus(); return; }
+    restaurantDetails = {
+      name: $('#restaurant').value.trim(), cuisine: $('#cuisine').value.trim(),
+      address: $('#address').value.trim(), contact_email: $('#contact-email').value.trim(),
+      tagline: $('#tagline').value.trim()
+    };
+    $('#restaurant-fields').classList.add('hidden');
+    $('#dishes-fields').classList.remove('hidden');
+    $('#step-label').textContent = 'Step 2 of 2 · Your dishes';
+  };
+  $('#back-restaurant').onclick = () => {
+    $('#dishes-fields').classList.add('hidden');
+    $('#restaurant-fields').classList.remove('hidden');
+    $('#step-label').textContent = 'Step 1 of 2 · Restaurant details';
+  };
   $('#menu-form').onsubmit = (event) => {
     event.preventDefault();
+    if ($('#restaurant-fields').classList.contains('hidden') === false) { $('#continue-dishes').click(); return; }
     $('#form-status').textContent = '';
     try {
       if (!dishes.length) throw new Error('Add at least one dish to your menu.');
