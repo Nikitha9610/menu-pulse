@@ -1,25 +1,25 @@
 # Menu Pulse
 
-**MorselMark** is a responsive restaurant menu builder with a pink, cyan, and lavender theme.
+MorselMark is a responsive restaurant menu builder. It uses Supabase for owner accounts, persistent restaurant menus, dish photos, and customer feedback.
 
-## Preview
+## Connect Supabase
 
-Open `index.html` in a modern browser. Google Fonts and QRCode.js load from CDNs, so an internet connection is needed for those assets.
+1. Create a Supabase project.
+2. In the Supabase SQL Editor, run [`supabase-schema.sql`](./supabase-schema.sql). This creates the tables, row-level security policies, and public `menu-photos` Storage bucket.
+3. In Supabase Project Settings → API, copy the Project URL and **publishable key** (or legacy anon key) into [`supabase-config.js`](./supabase-config.js).
+4. In Supabase Authentication → URL Configuration, set the Site URL to `https://menu-pulse-l27j.onrender.com` and allow that URL for redirects.
+5. Push the updated `supabase-config.js` to GitHub. Render automatically redeploys from `main`.
 
-## Features
+The browser app requires only a Supabase publishable/anon key. Never put a secret or service-role key in this repository or a browser.
 
-- Restaurant name, cuisine, address, and feedback email fields
-- Add dishes and prices
-- Search Google Images for a dish, then upload a selected photo for the preview
-- Guest menu preview and QR code generation/download
-- Feedback form that opens the guest's email app
+## Run locally
 
-## Prototype limitations
+Open the project through a local web server (not `file://`) so the JavaScript modules and authentication redirects work as expected. Google Fonts, Supabase JS, and QRCode.js load from CDNs, so an internet connection is required.
 
-This is a static front-end prototype. Sign-in is for demonstration only; it does not create secure accounts or save restaurant data on a server. A local preview can generate a QR code, but its `file://` URL cannot be opened from guests' phones. Deploy to a public HTTPS address before sharing the QR code.
+## Behavior and limitations
 
-Uploaded photos appear in the current browser preview. The QR link omits locally uploaded image data, so guest-visible photos require public image URLs or hosted image storage. Feedback opens the guest's configured email app and requires a restaurant feedback email.
-
-## Render
-
-Create a Render Static Site connected to this repository and publish the repository root (`.`). No build command is needed; Render serves `index.html` directly.
+- Restaurant owners sign up and sign in with Supabase Auth. Hosted Supabase projects may require email confirmation before the first sign-in.
+- Each account owns one restaurant menu. Menus and dishes are stored in Postgres; dish photos are uploaded to the public `menu-photos` bucket.
+- Guest QR links load the public menu from Supabase. Guests can submit feedback, which is stored in Postgres and shown to the restaurant owner.
+- The publishable key is intentionally public. Row-level security in `supabase-schema.sql` limits owner changes and guest access.
+- Feedback can be submitted without an account, so public forms can receive spam. Add server-side rate limiting before using this for a large public launch.
