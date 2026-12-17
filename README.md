@@ -1,6 +1,6 @@
 # Menu Pulse
 
-MorselMark is a responsive restaurant menu builder. It uses Supabase for owner accounts, persistent restaurant menus, dish photos, and customer feedback.
+Menu Pulse is a responsive restaurant menu builder with an original plate-and-heartbeat logo. It uses Supabase for owner accounts, persistent restaurant menus, dish photos, and customer feedback.
 
 ## Connect Supabase
 
