@@ -1,5 +1,9 @@
-(() => {
+(async () => {
   const $ = (selector) => document.querySelector(selector);
+  const supabaseConfig = window.MENU_PULSE_SUPABASE || {};
+  const authClient = window.supabase?.createClient && supabaseConfig.url && supabaseConfig.publishableKey
+    ? window.supabase.createClient(supabaseConfig.url, supabaseConfig.publishableKey)
+    : null;
   const dishes = [];
   let restaurantDetails = {};
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -9,6 +13,95 @@
     status.textContent = message;
     window.setTimeout(() => { if (status.textContent === message) status.textContent = ''; }, 6000);
   }
+
+  function showOwnerApp() {
+    $('#login-gate').classList.add('hidden');
+    $('#site-content').classList.remove('hidden');
+  }
+
+  function showLogin() {
+    $('#site-content').classList.add('hidden');
+    $('#login-gate').classList.remove('hidden');
+  }
+
+  let authMode = 'signin';
+  $('#switch-auth-mode').onclick = () => {
+    authMode = authMode === 'signin' ? 'signup' : 'signin';
+    $('#login-title').textContent = authMode === 'signin' ? 'Welcome back' : 'Create your account';
+    $('#login-intro').textContent = authMode === 'signin' ? 'Sign in to create and share a beautiful menu for your restaurant.' : 'Create an account to start building your restaurant menu.';
+    $('#auth-submit').textContent = authMode === 'signin' ? 'Sign in →' : 'Create account →';
+    $('#login-password').autocomplete = authMode === 'signin' ? 'current-password' : 'new-password';
+    $('#switch-auth-mode').textContent = authMode === 'signin' ? 'New to Menu Pulse? Create an account' : 'Already have an account? Sign in';
+    $('#forgot-password').classList.toggle('hidden', authMode !== 'signin');
+  };
+
+  $('#auth-form').onsubmit = async (event) => {
+    event.preventDefault();
+    const status = $('#login-status');
+    status.textContent = '';
+    const button = $('#auth-submit');
+    button.disabled = true;
+    try {
+      if (!authClient) throw new Error('Sign-in is not connected. Please try again later.');
+      const email = $('#login-email').value.trim();
+      const password = $('#login-password').value;
+      if (authMode === 'signin') {
+        const { error } = await authClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        showOwnerApp();
+      } else {
+        const { data, error } = await authClient.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+        if (error) throw error;
+        if (!data.session) {
+          status.textContent = 'Check your email to confirm your account, then sign in. If you see an email limit message, wait before requesting another email.';
+          return;
+        }
+        showOwnerApp();
+      }
+    } catch (error) {
+      const code = String(error?.code || '').toLowerCase();
+      const message = String(error?.message || '').toLowerCase();
+      status.textContent = code.includes('over_email_send_rate_limit') || message.includes('email rate limit exceeded')
+        ? 'Supabase has temporarily limited confirmation emails. Wait before trying again.'
+        : authMode === 'signin' && (message.includes('invalid login credentials') || code.includes('invalid_credentials'))
+          ? 'Email or password is incorrect. Check your details or reset your password.'
+          : error.message || 'Could not continue. Check your connection and try again.';
+    } finally { button.disabled = false; }
+  };
+
+  $('#forgot-password').onclick = async () => {
+    const email = $('#login-email').value.trim();
+    if (!email) { $('#login-email').focus(); $('#login-status').textContent = 'Enter your email address first.'; return; }
+    try {
+      const { error } = await authClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      if (error) throw error;
+      $('#login-status').textContent = 'If an account exists for that email, a reset link has been sent.';
+    } catch (error) { $('#login-status').textContent = error.message || 'Could not send the reset email.'; }
+  };
+  let passwordRecovery = false;
+  if (authClient) authClient.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      passwordRecovery = true;
+      $('#auth-form').classList.add('hidden');
+      $('#switch-auth-mode').classList.add('hidden');
+      $('#forgot-password').classList.add('hidden');
+      $('#password-reset-form').classList.remove('hidden');
+      $('#login-title').textContent = 'Choose a new password';
+      $('#login-intro').textContent = 'Set a new password for your Menu Pulse account.';
+      showLogin();
+    }
+  });
+  $('#password-reset-form').onsubmit = async (event) => {
+    event.preventDefault();
+    const password = $('#new-password').value;
+    if (password !== $('#confirm-password').value) { $('#login-status').textContent = 'The passwords do not match.'; return; }
+    const { error } = await authClient.auth.updateUser({ password });
+    if (error) { $('#login-status').textContent = error.message || 'Could not update your password.'; return; }
+    $('#login-status').textContent = 'Password updated. You are signed in.';
+    passwordRecovery = false;
+    showOwnerApp();
+  };
+  $('#sign-out').onclick = async () => { if (authClient) await authClient.auth.signOut(); showLogin(); };
 
   function dishRow(dish = {}) {
     if (dishes.length >= 8) { toast('Keep your QR menu short with up to 8 dishes.'); return; }
@@ -163,10 +256,18 @@
   };
 
   const sharedMenu = new URLSearchParams(location.hash.slice(1)).get('menu');
-  if (sharedMenu) showPublicMenu(sharedMenu);
-  else {
-    dishRow({ name: '', price: '' });
-    dishRow({ name: '', price: '' });
-    renderMenu({ name: 'Your restaurant', cuisine: 'Our menu', tagline: 'Your delicious menu preview will appear here.', dishes: [] });
+  dishRow({ name: '', price: '' });
+  dishRow({ name: '', price: '' });
+  renderMenu({ name: 'Your restaurant', cuisine: 'Our menu', tagline: 'Your delicious menu preview will appear here.', dishes: [] });
+  if (sharedMenu) {
+    showOwnerApp();
+    showPublicMenu(sharedMenu);
+  } else if (authClient) {
+    const { data: sessionData } = await authClient.auth.getSession();
+    if (sessionData.session?.user && !passwordRecovery) showOwnerApp();
+    else showLogin();
+  } else {
+    showLogin();
+    $('#login-status').textContent = 'Sign-in is not connected. Refresh the page or contact the site owner.';
   }
 })();
